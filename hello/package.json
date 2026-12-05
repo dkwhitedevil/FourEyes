@@ -1,0 +1,55 @@
+{
+  "name": "four-eyes",
+  "version": "0.2.0",
+  "description": "Maker-checker payments desk for AI agents on a Bloxchain governed account",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "build": "vite build",
+    "dev": "concurrently -k -n api,web \"tsx watch src/server.ts\" \"vite\"",
+    "dev:web": "vite",
+    "seed": "tsx src/seed.ts",
+    "batch": "tsx src/cli.ts batch",
+    "maker": "tsx src/cli.ts maker",
+    "checker": "tsx src/cli.ts checker",
+    "state": "tsx src/cli.ts state",
+    "negative": "tsx src/cli.ts negative",
+    "results": "tsx src/cli.ts results",
+    "check-file": "tsx src/cli.ts check-file",
+    "typecheck": "tsc --noEmit",
+    "typecheck:web": "tsc -p web/tsconfig.json"
+  },
+  "dependencies": {
+    "@bloxchain/contracts": "2.0.0",
+    "@bloxchain/sdk": "2.0.2",
+    "@formkit/auto-animate": "^0.8.2",
+    "@gsap/react": "^2.1.1",
+    "@rive-app/react-canvas": "^4.16.0",
+    "better-sqlite3": "13.2.0",
+    "dotenv": "18.0.10",
+    "express": "5.3.0",
+    "gsap": "^3.12.5",
+    "lottie-react": "^2.4.0",
+    "motion": "^12.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "viem": "2.58.10"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.11",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "^6.0.0"
+  }
+}

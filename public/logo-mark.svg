@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="t">
+  <title id="t">Four Eyes</title>
+  <!-- hard shadow -->
+  <rect x="14" y="14" width="108" height="108" rx="24" fill="#111111"/>
+  <!-- tile -->
+  <rect x="5" y="5" width="108" height="108" rx="24" fill="#ffffff" stroke="#111111" stroke-width="7"/>
+  <!-- four eyes, one per actor, all looking at the same point -->
+  <g stroke="#111111" stroke-width="6">
+    <circle cx="39" cy="39" r="17" fill="#ffd23f"/>
+    <circle cx="79" cy="39" r="17" fill="#ff7aa8"/>
+    <circle cx="39" cy="79" r="17" fill="#62c6ff"/>
+    <circle cx="79" cy="79" r="17" fill="#56e39f"/>
+  </g>
+  <g fill="#111111">
+    <circle cx="43.5" cy="43.5" r="6.5"/>
+    <circle cx="74.5" cy="43.5" r="6.5"/>
+    <circle cx="43.5" cy="74.5" r="6.5"/>
+    <circle cx="74.5" cy="74.5" r="6.5"/>
+  </g>
+</svg>

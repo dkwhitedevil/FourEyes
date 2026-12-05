@@ -1,0 +1,9 @@
+node_modules/
+web/dist/
+.env
+data/*.db
+data/*.db-*
+signed/*.bloxmeta.json
+reference.bloxmeta.json
+*.log
+.DS_Store

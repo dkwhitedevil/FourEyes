@@ -1,0 +1,217 @@
+/* Four Eyes desk, React edition: everything the classic stylesheet (base.css) does not have.
+   base.css is a copy of public/styles.css and is loaded first. */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ------------------------------------------------------------ small fixes for React markup */
+
+/* Numbers line up along the bottom of the tiles even when a label wraps. */
+.stat { margin: 0; display: flex; flex-direction: column; }
+.stat dd { margin-top: auto; padding-top: 2px; }
+.stat dd.stat-extra { margin-top: 8px; padding-top: 0; font: inherit; }
+.ticker { font-variant-numeric: tabular-nums; }
+.actions-below { margin-top: 12px; }
+.evidence-detail { font-size: 12.5px; }
+.topbar-actions a.btn { text-decoration: none; }
+
+/* One copy of the rules is exactly half the track, so the loop has no jump. */
+.marquee-track { padding-right: 22px; }
+
+.btn-big { padding: 14px 20px; font-size: 16px; border-radius: 12px; box-shadow: var(--shadow); }
+.btn-big:hover { box-shadow: 7px 7px 0 var(--ink); }
+.btn-big[disabled] { box-shadow: var(--shadow); }
+
+/* ------------------------------------------------------------ hero */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(22px, 3.4vw, 52px);
+  align-items: center;
+  margin-top: 28px;
+}
+
+.hero-title {
+  margin: 0;
+  /* Sized so the sentence sets in two lines beside the eyes. */
+  font: 900 clamp(38px, 4.7vw, 68px) / 0.98 var(--display);
+  font-stretch: 122%;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* Each word sits in a clip so GSAP can raise it from below the line. */
+.split-clip { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.split-word { display: inline-block; will-change: transform; }
+
+.hero-lede { margin: 18px 0 24px; max-width: 54ch; font-size: 17px; line-height: 1.55; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.hero-stage {
+  padding: 18px 20px 22px;
+  background: var(--card);
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+}
+.hero-stage-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; min-height: 32px; }
+.hero-stage-no { font: 900 26px / 1.1 var(--display); font-stretch: 114%; font-variant-numeric: tabular-nums; }
+.hero-stage-meta { font-size: 14px; font-weight: 600; color: var(--soft); }
+
+.bigeyes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.bigeye-cell { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+
+.bigeye {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 124px);
+  aspect-ratio: 1;
+  background: var(--card);
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 180ms ease;
+}
+.bigeye.open { background: var(--c); }
+.bigeye.wait { background: var(--c); border-style: dashed; }
+.bigeye.no { background: var(--red); }
+
+.bigeye-pupil { display: block; width: 36%; height: 36%; }
+.bigeye-iris { position: relative; display: block; width: 100%; height: 100%; background: var(--ink); border-radius: 50%; }
+.bigeye-iris::after {
+  content: "";
+  position: absolute;
+  top: 16%;
+  left: 20%;
+  width: 26%;
+  height: 26%;
+  background: var(--card);
+  border-radius: 50%;
+}
+.bigeye-lid { display: block; width: 62%; height: 5px; background: var(--ink); border-radius: 3px; }
+.bigeye-cross { position: absolute; width: 60%; height: 6px; background: var(--ink); border-radius: 3px; }
+.bigeye-cross.a { transform: rotate(45deg); }
+.bigeye-cross.b { transform: rotate(-45deg); }
+
+.bigeye-text { margin-top: 10px; text-align: center; min-width: 0; max-width: 100%; }
+.bigeye-text strong { display: block; font: 800 15px / 1.2 var(--display); font-stretch: 112%; }
+.bigeye-text span { display: block; font-size: 13px; line-height: 1.25; color: var(--soft); overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------ the line that joins the four actors */
+
+.beam {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 18px;
+  /* Puts each dot under the middle of its eye: (column width / 2) minus half a dot. */
+  padding-inline: calc((100% - 36px) / 8 - 9px);
+}
+.beam-part { display: flex; align-items: flex-start; flex: 1; min-width: 0; }
+.beam-part:last-child { flex: none; }
+.beam-dot { flex: none; width: 18px; height: 18px; background: var(--c); border: 3px solid var(--ink); border-radius: 50%; }
+.beam-link { position: relative; flex: 1; min-width: 0; height: 34px; }
+.beam-link svg { display: block; width: 100%; height: 8px; margin-top: 5px; overflow: visible; }
+.beam-link line { fill: none; stroke: var(--ink); stroke-width: 3; }
+.beam-link.idle line { stroke-dasharray: 2 7; opacity: 0.35; }
+.beam-link.live line { stroke-dasharray: 9 7; }
+.beam-link.done line { stroke-width: 4; }
+.beam-link.blocked line { stroke: var(--red); stroke-width: 5; }
+.beam-label {
+  position: absolute;
+  inset: 17px 2px auto 2px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--soft);
+}
+.beam-link.live .beam-label, .beam-link.done .beam-label { color: var(--ink); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .beam-link.live line { animation: beam-travel 0.75s linear infinite; }
+  @keyframes beam-travel { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+}
+
+/* ------------------------------------------------------------ optional Rive slot */
+
+.rive-slot { width: 170px; height: 170px; margin-top: 20px; }
+.rive-canvas { display: block; width: 100%; height: 100%; }
+
+/* ------------------------------------------------------------ actor cards that lean toward the pointer */
+
+.actor-slot { display: flex; min-width: 0; }
+.actor-slot > .actor { flex: 1; min-width: 0; }
+.tilt { position: relative; will-change: transform; }
+.tilt-spot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.6), transparent 62%);
+  transition: opacity 180ms ease;
+}
+@media (hover: hover) {
+  .tilt:hover .tilt-spot { opacity: 1; }
+}
+
+/* ------------------------------------------------------------ tabs with a sliding pill */
+
+.tab-slide { position: relative; isolation: isolate; transition: color 140ms ease; }
+.tab-slide[aria-selected="true"],
+.tab-slide[aria-selected="true"]:hover { background: var(--card); color: var(--card); }
+.tab-pill { position: absolute; inset: -1px; z-index: -1; background: var(--ink); border-radius: 999px; }
+.tab-text { position: relative; }
+
+/* ------------------------------------------------------------ meter, stamp, settled animation */
+
+.meter span.meter-fill { transition: none; }
+.meter span.meter-fill.empty { border-right: 0; }
+
+.detail-marks { display: flex; align-items: center; gap: 8px; flex: none; }
+.stamp.stamp-m { animation: none; }
+.settled-lottie { width: 54px; height: 54px; margin: -12px 0; }
+
+/* ------------------------------------------------------------ toasts as buttons */
+
+.toast.toast-m {
+  appearance: none;
+  display: block;
+  width: 100%;
+  font-family: var(--body);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  animation: none;
+}
+
+/* ------------------------------------------------------------ smaller screens */
+
+@media (max-width: 980px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+  /* The tile with the meter takes the full row, so its label is never cut off. */
+  .stat.wide { grid-column: 1 / -1; }
+}
+
+@media (max-width: 520px) {
+  .hero-stage { padding: 14px 12px 16px; }
+  .bigeyes { gap: 8px; }
+  .beam { padding-inline: calc((100% - 24px) / 8 - 9px); }
+  .beam-label { display: none; }
+  .beam-link { height: 18px; }
+  .bigeye { border-width: 3px; }
+  .btn-big { flex: 1 1 auto; justify-content: center; }
+}

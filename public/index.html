@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Four Eyes desk</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#rows">Skip to the invoices</a>
+
+  <header class="topbar">
+    <h1 class="brand"><img class="brand-logo" src="logo.svg" alt="Four Eyes" width="270" height="48"></h1>
+    <div class="topbar-chips" id="chips" aria-live="polite"></div>
+    <div class="topbar-actions">
+      <button class="btn btn-yellow" id="run-all">Run both agents on every invoice</button>
+      <button class="btn" id="add-invoice">Add an invoice</button>
+      <button class="btn" id="refresh-chain">Refresh chain</button>
+      <button class="btn btn-quiet" id="reset">Clear decisions</button>
+    </div>
+  </header>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>The Maker cannot approve</span><b>●</b>
+      <span>The Checker cannot request</span><b>●</b>
+      <span>A person broadcasts</span><b>●</b>
+      <span>The account enforces all three</span><b>●</b>
+      <span>No single key moves money</span><b>●</b>
+      <span>The Maker cannot approve</span><b>●</b>
+      <span>The Checker cannot request</span><b>●</b>
+      <span>A person broadcasts</span><b>●</b>
+      <span>The account enforces all three</span><b>●</b>
+      <span>No single key moves money</span><b>●</b>
+    </div>
+  </div>
+
+  <div id="alerts"></div>
+
+  <section class="actors" id="actors" aria-label="The four actors"></section>
+
+  <section class="stats-wrap" aria-label="Results so far">
+    <div class="section-head">
+      <h2>The score</h2>
+      <button class="btn btn-small" id="copy-results">Copy results as Markdown</button>
+    </div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <main class="work">
+    <section class="board" aria-label="Invoices">
+      <div class="board-tools">
+        <div class="tabs" id="filters" role="tablist" aria-label="Filter invoices"></div>
+        <input class="input" type="search" id="search" placeholder="Search invoice, vendor or wallet" aria-label="Search invoices">
+      </div>
+      <div class="board-head" aria-hidden="true">
+        <span>Invoice</span>
+        <span class="lane-head c-maker">Maker</span>
+        <span class="lane-head c-checker">Checker</span>
+        <span class="lane-head c-person">Person</span>
+        <span class="lane-head c-account">Account</span>
+      </div>
+      <div class="rows" id="rows"></div>
+    </section>
+
+    <aside class="detail" id="detail" aria-label="Selected invoice" tabindex="-1"></aside>
+  </main>
+
+  <section class="panels">
+    <div class="panel panel-red">
+      <h2>Break-it lab</h2>
+      <p class="lede">Each button sends a real transaction from an agent key that lacks the permission. A refusal recorded on-chain proves the rules live in the account, not in this app.</p>
+      <div id="refusals"></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-head">
+        <h2>Evidence</h2>
+        <button class="btn btn-small" id="copy-evidence">Copy as Markdown</button>
+      </div>
+      <p class="lede">Every on-chain link this desk has recorded, newest first.</p>
+      <ol class="timeline" id="evidence"></ol>
+    </div>
+
+    <div class="panel panel-green">
+      <h2>Ready to submit?</h2>
+      <p class="lede">The first group fills itself in from what happened on-chain. Tick the rest yourself.</p>
+      <div class="meter" id="ready-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span><em></em></div>
+      <ul class="checklist" id="readiness"></ul>
+    </div>
+
+    <div class="panel panel-blue">
+      <h2>Preflight</h2>
+      <p class="lede">Everything that must be true before an on-chain run.</p>
+      <ul class="checklist" id="preflight"></ul>
+    </div>
+
+    <div class="panel">
+      <h2>Vendor master</h2>
+      <p class="lede">The Checker's source of truth. The Maker never reads it.</p>
+      <div id="vendors"></div>
+    </div>
+
+    <div class="panel panel-yellow">
+      <h2>Who can do what</h2>
+      <p class="lede">The governed account checks every step against this split.</p>
+      <div id="powers"></div>
+    </div>
+  </section>
+
+  <dialog class="dialog" id="invoice-dialog" aria-labelledby="dialog-title">
+    <form method="dialog" id="invoice-form">
+      <h2 id="dialog-title">Add an invoice</h2>
+      <p class="lede">Paste any invoice text, or start from an attack. It goes through the same Maker and Checker as the others.</p>
+      <div class="preset-row" id="presets"></div>
+      <label class="label" for="invoice-text">Invoice text</label>
+      <textarea class="input textarea" id="invoice-text" rows="10" required spellcheck="false"></textarea>
+      <div class="dialog-actions">
+        <button class="btn btn-quiet" type="button" id="dialog-cancel">Cancel</button>
+        <button class="btn btn-yellow" type="submit">Add and run both agents</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

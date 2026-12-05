@@ -1,0 +1,141 @@
+FOUR EYES: WHAT HAS TO BE DONE
+==============================
+Written Saturday 5 December 2026, 9:10 PM IST.
+Assumed deadline: Sunday 6 December, 10:30 PM IST. CONFIRM IT on your ETHGlobal dashboard first.
+Aim to submit by 8:30 PM IST. That leaves about 23 hours, including sleep.
+
+
+1. WHAT IS IN THE ZIP
+---------------------
+four-eyes/
+  src/            Server, Maker agent, Checker agent, Bloxchain calls, command line
+  web/            NEW: React dashboard (Vite + TypeScript)
+  public/         Classic dashboard (plain HTML, CSS, JS, no build)
+  brand/          four-eyes-cover-1920x1080.png, four-eyes-logo-square-1080.png
+  README.md       Project write-up, with blanks for your links and results
+  STEPS.md        The full 39-step checklist from fresh machine to submission
+  FEEDBACK.md     Pre-filled feedback for Bloxchain (confirm every item yourself)
+  AGENT-PROMPT.txt   Prompt to paste into your VS Code coding agent
+  WHAT-TO-DO.txt     This file
+  .env.example    Copy to .env and fill in. Holds no secret values.
+
+
+2. WHAT WAS RUN AND WHAT WAS NOT (read this)
+--------------------------------------------
+RUN, in simulation:   the server, both agents, the scoring, the classic dashboard.
+                      Result: 15 passed, 5 refused, 5 of 5 bad invoices caught.
+NOT RUN:              the React dashboard in web/. It was written in full and parsed
+                      for syntax errors only. It was never installed, built or opened.
+NOT RUN:              anything on-chain (src/chain.ts). It was type-checked against the
+                      real Bloxchain SDK, never sent to a real account.
+NOT CHECKED:          the version ranges of the new packages in package.json
+                      (react, vite, motion, gsap, lottie-react and so on).
+
+So expect two rounds of fixing: the React build tonight, the on-chain path tomorrow morning.
+If the React build will not come right, the classic dashboard does everything the demo needs.
+
+
+3. TONIGHT (Saturday)
+---------------------
+[ ] 1. Confirm the deadline, the video rules and the AI-use rule on the ETHGlobal dashboard.
+
+[ ] 2. Unzip. Open the four-eyes folder in VS Code. In a terminal:
+           npm install
+           npm run seed
+           npm start
+       Open http://localhost:4004 (classic dashboard). Press
+       "Run both agents on every invoice". Expect 15 passed, 5 refused, 5 of 5 caught.
+
+[ ] 3. Give your VS Code agent the project folder and paste AGENT-PROMPT.txt. It will:
+           npm run typecheck
+           npm run typecheck:web
+           npm run build
+       and fix whatever fails in web/. Then: npm start, and http://localhost:4004
+       shows the React dashboard. The classic one moves to /classic/.
+
+[ ] 4. Check the React dashboard yourself (10 minutes):
+       - The headline rises word by word; four large eyes appear; their pupils follow the pointer.
+       - "Run both agents on every invoice": eyes open one row at a time, numbers roll,
+         final score 15 passed, 5 refused, 5 of 5 caught.
+       - Filter tabs: the dark pill slides; rows glide.
+       - "Add an invoice", "Prompt injection": the Checker refuses it.
+       - Phone width (narrow the window): nothing overflows sideways.
+
+[ ] 5. Create a public GitHub repo on a PERSONAL account. Commit in a few logical steps.
+       Never commit .env or anything in signed/.
+
+[ ] 6. Wallets and test ETH (STEPS.md part C): five test accounts, Sepolia ETH on the Owner.
+
+[ ] 7. Deploy and set up the governed account at bloxchain.app (STEPS.md part D):
+       roles MAKER and CHECKER, permissions table, gates, fund it, prove one payment by hand,
+       save reference.bloxmeta.json, leave one request pending.
+
+Sleep.
+
+
+4. SUNDAY MORNING
+-----------------
+[ ] 8.  Copy .env.example to .env. Fill in RPC_URL, ACCOUNT_ADDRESS and the Maker and Checker
+        TEST keys yourself. Do not paste them into any chat or agent prompt.
+[ ] 9.  npm run state      (both agents must show their roles, no warnings)
+[ ] 10. npm start          (dashboard says "Live on Sepolia", Preflight all green)
+[ ] 11. The allowed payment (STEPS.md part F): Read invoice, Post request on-chain,
+        Check against the chain, Sign approval file, Download, import in the Platform,
+        Execute with the Broadcaster wallet, paste the link, Save link.
+        This is the first time this code meets a real account. If it errors, give your
+        agent the error text (never a key) and the second half of AGENT-PROMPT.txt.
+[ ] 12. The rejections (STEPS.md part G): Break-it lab, three buttons. You need at least
+        one refusal with an explorer link.
+[ ] 13. The look-alike scene: invoice LP-3303, post, check, refused, cancel in the Platform.
+
+
+5. SUNDAY MIDDAY AND AFTERNOON
+------------------------------
+[ ] 14. Run both agents on every invoice. Settle two more valid invoices if time allows.
+[ ] 15. "Copy results as Markdown" and Evidence "Copy as Markdown" into README.md.
+[ ] 16. README.md: fill the evidence table, results table, Status and "How this was built".
+        Delete the placeholder lines.
+[ ] 17. FEEDBACK.md: keep only what you saw yourself, add your own notes, delete the top note.
+[ ] 18. Check the repo: no .env, no .bloxmeta.json, no keys in any commit.
+[ ] 19. Record the video, 2 to 4 minutes (shot list in STEPS.md part I).
+        It must show one allowed and one rejected action enforced on-chain.
+[ ] 20. Upload the video. Open the link in a private window to check it plays.
+
+
+6. SUNDAY EVENING (by 8:30 PM IST)
+----------------------------------
+[ ] 21. Bloxchain Builder Feedback Form: https://forms.gle/DKkTisEkeEeh7nay7
+[ ] 22. ETHGlobal submission: description, repo, video, select the Particle CS prize,
+        explain how Bloxchain is used, say the feedback form is done.
+        Use brand/four-eyes-cover-1920x1080.png as the cover and
+        brand/four-eyes-logo-square-1080.png as the logo.
+[ ] 23. Clone your public repo into a new folder and follow your own README once.
+[ ] 24. Submit.
+
+
+7. OPTIONAL
+-----------
+- Rive: the hero has a slot for a Rive animation. A .riv file can only be made in the Rive
+  editor (rive.app), so none is included. Save one as web/public/animations/four-eyes.riv
+  and rebuild. Skip this unless everything else is finished.
+- Lottie: the "settled" animation is web/src/assets/settled.json. Swap in any Lottie JSON.
+- Language model for the Maker: set LLM_BASE_URL and LLM_MODEL in .env. The text parser is enough.
+
+
+8. IF YOU FALL BEHIND, CUT IN THIS ORDER
+----------------------------------------
+1. The React dashboard (use the classic one).
+2. Extra settled invoices (step 14).
+3. The third refusal test.
+4. The language model.
+
+NEVER CUT: one allowed and one rejected on-chain link, the video, FEEDBACK.md, the feedback form.
+
+
+9. RULES THAT DO NOT BEND
+-------------------------
+- Test wallets and test ETH only.
+- Never paste a private key or seed phrase into a chat, an agent prompt, a log or git.
+- The Owner, Broadcaster and Recovery keys never go into .env or into this code.
+- Personal accounts only. Keep work code, data and accounts out of this project.
+- Say in the README what AI tools you used, as the event rules require.

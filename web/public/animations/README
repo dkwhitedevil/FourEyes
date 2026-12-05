@@ -1,0 +1,20 @@
+Optional Rive animation
+=======================
+
+The dashboard has a slot for an interactive Rive animation in the hero.
+It stays empty until a file exists here:
+
+    web/public/animations/four-eyes.riv
+
+To use it:
+  1. Make or download a .riv file at https://rive.app (any small looping mascot works).
+  2. Save it in this folder with exactly that name.
+  3. Rebuild: npm run build
+
+Nothing breaks if the file is missing. The built-in looking eyes are shown instead.
+
+The Lottie animation that plays when a payment settles is at:
+
+    web/src/assets/settled.json
+
+Replace that file with any Lottie JSON to change it.

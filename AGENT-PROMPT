@@ -1,0 +1,178 @@
+PROMPT FOR A CODING AGENT IN VS CODE
+====================================
+Paste everything below the line into your agent, with the four-eyes folder open as the workspace.
+Part 1 is for tonight. Part 2 is for after you have filled in .env yourself.
+
+--------------------------------------------------------------------------------
+
+You are working in the "four-eyes" project. Read README.md, STEPS.md and WHAT-TO-DO.txt before
+you change anything.
+
+WHAT THE PROJECT IS
+A maker-checker payments desk for a hackathon (ETHGlobal Agentic Markets, Particle CS prize).
+A Maker agent reads an invoice and posts a payment request. A Checker agent with a different
+key verifies it against vendor and purchase-order records and signs an approval. A person
+broadcasts it in the Bloxchain Platform. A Bloxchain governed account on Sepolia enforces who
+may do each step.
+
+  src/        Node + TypeScript server (Express 5, better-sqlite3), run with tsx. Port 4004.
+  web/        React 18 dashboard, Vite 6, TypeScript. Entry: web/src/main.tsx, web/src/App.tsx.
+  public/     Classic dashboard: plain HTML, CSS, JS. Works without a build. Do not break it.
+  vite.config.ts   root is "web", build goes to web/dist, dev proxy sends /api and /classic to 4004.
+
+The server serves web/dist at "/" when it exists and public/ at "/classic/". With no build,
+public/ is served at "/".
+
+CURRENT STATE (be honest with yourself about this)
+- The server, both agents and the classic dashboard were run in simulation and work:
+  20 invoices, 15 passed, 5 refused, 5 of 5 bad invoices caught.
+- Everything in web/ was written by hand and parsed for syntax only. It has never been
+  installed, type-checked, built or opened in a browser. Expect errors.
+- The new dependency versions in package.json (react, react-dom, vite, @vitejs/plugin-react,
+  motion, gsap, @gsap/react, @formkit/auto-animate, lottie-react, @rive-app/react-canvas,
+  concurrently, @types/react, @types/react-dom) are unverified ranges.
+- There is no package-lock.json. Create one with npm install and keep it.
+
+HARD RULES
+1. Never open, print, log or copy the contents of .env. Never ask me for a private key or a
+   seed phrase. If a task seems to need one, stop and tell me what to do by hand.
+2. Never commit .env, signed/*.bloxmeta.json, reference.bloxmeta.json or data/*.db.
+3. Do not change what the agents decide: leave src/checker.ts rules, src/maker.ts, src/seed.ts
+   and the scoring query in src/desk.ts alone unless I ask.
+4. Do not change the versions of @bloxchain/sdk (2.0.2), @bloxchain/contracts (2.0.0) or viem.
+5. Keep the server bound to 127.0.0.1.
+6. Keep the classic dashboard in public/ working at all times. It is the fallback.
+7. Make the smallest change that fixes each error. Do not restructure, rename or restyle.
+   Do not add UI kits or a CSS framework. Do not remove an animation engine to make an error
+   go away unless there is no other fix, and tell me if you do.
+8. Do not deploy, publish or push anything. I do that myself.
+9. Tell me plainly what you ran, what passed and what you could not verify.
+
+
+PART 1: MAKE THE REACT DASHBOARD BUILD AND RUN
+----------------------------------------------
+Do these in order. Stop and report if a step cannot be fixed.
+
+Step 1. Install
+    npm install
+  If a version range cannot be resolved, choose the newest version that is compatible with
+  React 18 and Node 20.11+, and tell me which one you changed. If better-sqlite3 fails to
+  build on this machine, report the exact error before trying anything else.
+
+Step 2. Confirm the baseline still works
+    npm run seed
+    npm run typecheck
+    npm start
+  Open http://localhost:4004 (classic dashboard, because there is no build yet). Press
+  "Run both agents on every invoice". Expected: 15 passed, 5 refused, "5 of 5" caught.
+  Stop the server.
+
+Step 3. Type-check and build the React dashboard
+    npm run typecheck:web
+    npm run build
+  Fix every error in web/. Likely trouble spots, in the order I would look:
+    a. Import names from "motion/react" (motion, AnimatePresence, MotionConfig, useSpring,
+       useMotionValue, useMotionValueEvent, useReducedMotion, useAnimationControls).
+    b. web/src/components/SettledLottie.tsx: the default import of lottie-react and its props.
+    c. web/src/components/RivePlayer.tsx: useRive options, Layout, Fit, Alignment.
+    d. web/src/App.tsx: gsap.registerPlugin(useGSAP, ScrollTrigger), the useGSAP call,
+       gsap.matchMedia, ScrollTrigger.batch.
+    e. web/src/components/Board.tsx and Panels.tsx: the ref returned by useAutoAnimate.
+    f. web/src/components/AddInvoiceDialog.tsx: onClose on <dialog>.
+    g. JSON and SVG imports (web/tsconfig.json has resolveJsonModule and vite/client types).
+  If "tsc" (TypeScript 7) itself misbehaves on web/tsconfig.json, say so; do not downgrade
+  TypeScript without asking.
+
+Step 4. Run it and check it in a browser
+    npm start
+  Open http://localhost:4004. Check each line and fix what fails:
+    [ ] No errors in the browser console on load.
+    [ ] Headline "No single key moves money." rises word by word once. Nothing stays hidden
+        afterwards (every GSAP "from" tween uses clearProps; if anything stays invisible or
+        a button loses its hover and press movement, that is where to look).
+    [ ] Four large eyes in the hero. Open eyes have pupils that follow the pointer. The line
+        of four dots under them sits under the centre of each eye.
+    [ ] The four actor cards lean toward the pointer and show a soft highlight.
+    [ ] "Run both agents on every invoice": the button counts "Working on N of 20", each
+        row's eyes open or turn red in turn, the hero eyes mirror the current invoice, the
+        score numbers roll, and it ends at 15 passed, 5 refused, 5 of 5 caught.
+    [ ] Filter tabs: the dark pill slides between tabs, the counts are right, rows glide.
+    [ ] Search narrows the rows. An empty result shows a sentence, not a blank space.
+    [ ] Selecting a row fills the detail pane. Its four tabs work. A refused invoice opens
+        on the Checks tab after checking.
+    [ ] "Add an invoice", then each preset, then "Add and run both agents": the dialog
+        closes, the new row is selected, a toast says passed or refused. Esc closes the dialog.
+    [ ] "Copy results as Markdown" puts a table on the clipboard.
+    [ ] "Clear decisions" resets the board. "Classic view" opens /classic/ and it works.
+    [ ] At 390 px wide nothing scrolls sideways and every control is reachable.
+    [ ] With the operating system set to reduce motion, the page still works and nothing
+        is left hidden.
+    [ ] No request for /animations/four-eyes.riv breaks anything (the file is optional
+        and absent; a 404 for it in the network tab is expected).
+
+Step 5. Dev mode
+    npm run dev
+  Open http://localhost:5173. It must behave the same, with live reload.
+
+Step 6. Report
+  List: every file you changed and why, any dependency version you changed, each check in
+  step 4 as pass or fail, and anything you could not verify.
+
+Notes on the design, so you do not "fix" things that are deliberate:
+- web/src/styles/base.css is a copy of public/styles.css. If you change one, change both.
+- Each actor has one colour everywhere: Maker yellow, Checker pink, Person blue, Account green.
+- Thick ink borders, hard offset shadows, flat colour. No gradients on surfaces, no blur.
+- The engines each have one job (see the comment at the top of web/src/App.tsx). GSAP animates
+  wrappers (".actor-slot"); Motion animates the element inside. Do not put both on one element.
+- AutoAnimate parents must have plain (non-Motion-layout) children.
+
+
+PART 2: THE FIRST ON-CHAIN RUN (only after I say .env is filled in)
+-------------------------------------------------------------------
+I fill in .env myself. You never read it. Then:
+
+    npm run state
+
+Expected: the account, its owner and broadcasters, both agents with their roles (MAKER,
+CHECKER), balances, and no warnings. Then I drive the dashboard: Read invoice, Post request
+on-chain, Check against the chain, Sign approval file, Download, import in the Bloxchain
+Platform, Execute, Save link. Then the three buttons in the Break-it lab.
+
+All chain code is in src/chain.ts and src/signedFile.ts. It was type-checked against the SDK
+but never run. When something fails, I will paste the error text. Fix it in those files only.
+Before you change a call, read the SDK's own type definitions and the contract source in
+node_modules/@bloxchain/. Do not guess from memory and do not trust the SDK README over the
+types. Facts already verified from those sources:
+
+- Request: GuardController.executeWithTimeLock(target, value, functionSelector, params,
+  gasLimit, operationType, options). A native transfer uses EngineBlox.NATIVE_TRANSFER_SELECTOR,
+  params "0x", EngineBlox.NATIVE_TRANSFER_OPERATION.
+- Direct approval: approveTimeLockExecution(txId, options). It is refused before the release time.
+- Signed approval: createMetaTxParams(handlerContract, handlerSelector, action,
+  deadlineDuration, maxGasPrice, signer), with the duration from metaTxDeadlineFor(client, ttl)
+  and maxGasPrice 0 meaning no cap; handler selector
+  GUARD_CONTROLLER_FUNCTION_SELECTORS.APPROVE_TIMELOCK_EXECUTION_META_SELECTOR; action
+  TxAction.SIGN_META_APPROVE; then
+  MetaTransactionSigner.createSignedMetaTransactionForExisting(txId, metaTxParams,
+  signerAddress, privateKey).
+- TransactionOptions is { from, gas?, simulationMode?: "strict" | "warn-only" | "skip" }.
+  The refusal tests send with simulationMode "skip" and a fixed gas limit so the transaction
+  reaches the chain and reverts there.
+- txIdFromReceipt(receipt, { address }) reads the request id; role-gated reads take "readAs".
+- Native-transfer destinations are NOT whitelist-gated on-chain. The Checker is the only
+  control on payee and amount. Do not add code that assumes an on-chain allowlist check.
+- The agents must never hold Owner, Broadcaster or Recovery. A person broadcasts.
+- The Bloxchain Platform runs on Sepolia (chain id 11155111).
+
+Signed file: ./signed/*.bloxmeta.json, format "bloxchain/portable-signed-meta-tx", version 1,
+numbers as decimal strings, one-hour expiry. If the Platform rejects the import, I will export
+a real file from the Platform as reference.bloxmeta.json and you run:
+
+    npm run check-file -- signed/<file>
+
+which prints the structural differences. Change src/signedFile.ts to match the reference
+exactly. Never print the signature or the file contents into the chat beyond field names.
+
+If signing from the app cannot be made to work in 60 minutes, stop. The fallback is: the app
+shows the Checker's verdict, and I sign the approval in the Platform with the Checker wallet.
+Add one sentence to the README Status section saying so.
