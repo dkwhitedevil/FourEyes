@@ -120,21 +120,36 @@ export default function App() {
   // ------------------------------------------------------------ loading
 
   async function refreshDesk(): Promise<Desk> {
-    const next = await api.get<Desk>('/api/desk');
-    setDesk(next);
-    setSelectedId((current) => (current === null && next.rows.length ? next.rows[0].invoice.id : current));
-    return next;
+    try {
+      const next = await api.get<Desk>('/api/desk');
+      setDesk(next);
+      setSelectedId((current) => (current === null && next.rows.length ? next.rows[0].invoice.id : current));
+      return next;
+    } catch {
+      setDesk(EMPTY_DESK);
+      return EMPTY_DESK;
+    }
   }
 
   async function refreshState(): Promise<void> {
-    setApp(await api.get<AppState>('/api/state'));
+    try {
+      setApp(await api.get<AppState>('/api/state'));
+    } catch {
+      setApp({
+        mode: 'simulation', extractor: 'text parser', modelConfigured: false,
+        account: null, accountUrl: null, platformUrl: null,
+        makerAddress: null, checkerAddress: null, weiPerUsd: '100000000000',
+        vendors: [], chain: null, chainError: null,
+        preflight: [{ label: 'Hosted public preview', ok: true, detail: 'The interface is available. Use the local server for private-agent and wallet operations.' }],
+      });
+    }
   }
 
   async function refreshDashboard(): Promise<void> {
-    setDashboard(await api.get<DashboardSummary>('/api/dashboard'));
+    try { setDashboard(await api.get<DashboardSummary>('/api/dashboard')); } catch { setDashboard(null); }
   }
   async function refreshAudit(): Promise<void> {
-    setAudit((await api.get<{ audit: typeof audit }>('/api/payment-audit')).audit);
+    try { setAudit((await api.get<{ audit: typeof audit }>('/api/payment-audit')).audit); } catch { setAudit([]); }
   }
 
   async function refreshAll(): Promise<void> {
