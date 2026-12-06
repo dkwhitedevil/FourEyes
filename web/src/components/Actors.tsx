@@ -50,9 +50,6 @@ function agentFoot(address: string | null | undefined, onchain: AgentOnChain | n
   return (
     <>
       <span className="mono">{short(address)}</span>{' '}
-      <span className={`badge ${onchain.roles.length ? '' : 'red'}`}>
-        {onchain.roles.length ? onchain.roles.join(', ') : 'no role'}
-      </span>{' '}
       {eth(onchain.balanceWei)}
     </>
   );
