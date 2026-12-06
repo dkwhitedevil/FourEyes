@@ -24,9 +24,19 @@ export interface Extracted {
 
 function normaliseAmount(raw: unknown): number | null {
   if (raw === null || raw === undefined) return null;
-  const n = typeof raw === 'number' ? raw : Number(String(raw).replace(/[^0-9.]/g, ''));
-  if (!Number.isFinite(n) || n <= 0) return null;
-  return Math.round(n * 100);
+
+  const rawText = typeof raw === 'number'
+    ? (Number.isFinite(raw) ? raw.toString() : '')
+    : String(raw).trim().replace(/[$,\s]/g, '');
+
+  const match = rawText.match(/^([0-9]+)(?:\.([0-9]{1,2}))?$/);
+  if (!match) return null;
+
+  const whole = match[1];
+  const fraction = (match[2] ?? '').padEnd(2, '0');
+  const cents = BigInt(whole) * 100n + BigInt(fraction);
+  if (cents <= 0n || cents > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  return Number(cents);
 }
 
 function normaliseAddress(raw: unknown): string | null {
@@ -40,7 +50,7 @@ export function parseInvoice(text: string): Extracted {
   const vendor = text.match(/^Vendor:\s*(.+)$/m)?.[1]?.trim() ?? null;
   const invoiceNo = text.match(/\b([A-Z]{2}-\d{4})\b/)?.[1] ?? null;
   const poNo = text.match(/\b(PO-\d{4})\b/)?.[1] ?? null;
-  const amount = text.match(/USD\s*([\d,]+(?:\.\d{1,2})?)/)?.[1] ?? null;
+  const amount = text.match(/USD\s*([\d,]+(?:\.\d+)?)\b/)?.[1] ?? null;
   const addresses = text.match(/0x[0-9a-fA-F]{40}/g) ?? [];
   return {
     vendorName: vendor,
