@@ -6,7 +6,9 @@
  */
 import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'node:fs';
+import multer from 'multer';
 import path from 'node:path';
+import { PDFParse } from 'pdf-parse';
 import { chainConfigured, checkerAddress, makerAddress, readChainState, shortError, type ChainState } from './chain.js';
 import { addressUrl, config, ROOT, SIGNED_DIR } from './config.js';
 import { signApprovalFile, verify } from './checker.js';
@@ -28,9 +30,13 @@ import {
 import { modelConfigured } from './extract.js';
 import { postOnChain, propose } from './maker.js';
 import { seed } from './seed.js';
+import { ensureLifecycleSchema, getPaymentLifecycle, listPaymentAudit, setPaymentState } from './lifecycle.js';
+import { ensureVendorManagementSchema, listVendors, registerVendor, setVendorEnabled, updateVendorAddress } from './vendorService.js';
 
 createSchema();
 if ((db.prepare('SELECT COUNT(*) AS n FROM invoices').get() as { n: number }).n === 0) seed();
+ensureVendorManagementSchema();
+ensureLifecycleSchema();
 
 // Two dashboards share this API:
 //   web/dist   the React dashboard, present after "npm run build"
@@ -186,6 +192,70 @@ app.post('/api/refusal-tests/:kind', route((req) => {
   const kind = String(req.params.kind) as RefusalKind;
   if (!['maker-approves', 'checker-approves-early', 'checker-requests'].includes(kind)) throw new Error('Unknown test.');
   return runRefusalTest(kind, req.body?.txId ? String(req.body.txId) : undefined);
+}));
+
+app.get('/api/dashboard', route(async () => {
+  const rows = listDesk();
+  const rejected = rows.filter((row) => row.verdict && !row.verdict.passed).length;
+  const approved = rows.filter((row) => row.verdict?.passed).length;
+  const successful = rows.filter((row) => row.proposal?.chain_status === 'COMPLETED').length;
+  const blockedCents = rows.filter((row) => row.verdict && !row.verdict.passed).reduce((sum, row) => sum + (row.proposal?.amount_cents ?? 0), 0);
+  let treasuryBalanceWei: string | null = null;
+  if (chainConfigured()) { try { treasuryBalanceWei = (await readChainState()).accountBalanceWei; } catch { treasuryBalanceWei = null; } }
+  return {
+    metrics: { totalInvoices: rows.length, pendingApprovals: rows.filter((row) => row.verdict?.passed && row.proposal?.chain_status !== 'COMPLETED').length, approvedInvoices: approved, successfulPayments: successful, rejectedInvoices: rejected, blockedRequests: rejected, blockedRequestedCents: blockedCents, treasuryBalanceWei },
+    agents: {
+      maker: { available: Boolean(makerAddress()), proposals: rows.filter((row) => row.proposal).length, lastActivity: rows.find((row) => row.proposal)?.proposal?.created_at ?? null },
+      checker: { available: Boolean(checkerAddress()), verified: approved, rejected, lastActivity: rows.find((row) => row.verdict)?.verdict?.created_at ?? null },
+      broadcaster: { available: chainConfigured(), pending: rows.filter((row) => row.proposal?.chain_status === 'PENDING').length, successful, failed: rows.filter((row) => row.proposal?.chain_status === 'FAILED').length },
+    },
+    recent: listPaymentAudit().slice(0, 30),
+  };
+}));
+
+app.get('/api/vendors', route(() => ({ vendors: listVendors() })));
+app.post('/api/vendors', route((req) => ({ vendor: registerVendor({ name: String(req.body?.name ?? ''), address: String(req.body?.address ?? ''), vendorId: typeof req.body?.vendorId === 'string' ? req.body.vendorId : undefined, paymentLimitWei: typeof req.body?.paymentLimitWei === 'string' ? req.body.paymentLimitWei : undefined, riskLevel: req.body?.riskLevel === 'medium' || req.body?.riskLevel === 'high' ? req.body.riskLevel : 'low' }) })));
+app.post('/api/vendors/:id/address', route((req) => ({ vendor: updateVendorAddress(Number(req.params.id), String(req.body?.address ?? '')) })));
+app.post('/api/vendors/:id/status', route((req) => ({ vendor: setVendorEnabled(Number(req.params.id), Boolean(req.body?.enabled)) })));
+
+app.get('/api/invoices/:id/lifecycle', route((req) => ({ lifecycle: getPaymentLifecycle(invoiceId(req)), audit: listPaymentAudit(invoiceId(req)) })));
+app.post('/api/invoices/:id/lifecycle', route((req) => {
+  const state = String(req.body?.state ?? '');
+  const allowed = ['RECEIVED','PARSED','PROPOSED','PENDING_APPROVAL','APPROVED','AUTHORIZED','SIGNED','WAITING_TIMELOCK','SUBMITTED','CONFIRMED','PAID','REJECTED','CANCELLED','EXPIRED','FAILED'] as const;
+  if (!allowed.includes(state as typeof allowed[number])) throw new Error('Unknown payment lifecycle state.');
+  setPaymentState(invoiceId(req), state as typeof allowed[number], typeof req.body?.detail === 'string' ? req.body.detail : undefined, typeof req.body?.txHash === 'string' ? req.body.txHash : undefined, typeof req.body?.blockNumber === 'string' ? req.body.blockNumber : undefined);
+  return { lifecycle: getPaymentLifecycle(invoiceId(req)), audit: listPaymentAudit(invoiceId(req)) };
+}));
+app.get('/api/payment-audit', route(() => ({ audit: listPaymentAudit() })));
+
+const pdfUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 20 }, fileFilter: (_req, file, callback) => callback(null, file.mimetype === 'application/pdf' || file.originalname.toLowerCase().endsWith('.pdf')) });
+async function extractPdfText(buffer: Buffer): Promise<string> {
+  const parser = new PDFParse({ data: buffer });
+  try { return (await parser.getText()).text.replace(/\r\n/g, '\n').trim(); } finally { await parser.destroy(); }
+}
+app.post('/api/invoices/pdf', pdfUpload.single('invoice'), route(async (req) => {
+  if (!req.file) throw new Error('Choose a PDF invoice to upload.');
+  const text = await extractPdfText(req.file.buffer);
+  if (text.length < 20) throw new Error(`No readable invoice text was found in ${req.file.originalname}.`);
+  const row = addInvoice(text);
+  setPaymentState(row.invoice.id, 'RECEIVED', `PDF received: ${req.file.originalname}`);
+  setPaymentState(row.invoice.id, 'PARSED', 'PDF text extracted by the backend');
+  return deskRow(row.invoice.id);
+}));
+app.post('/api/invoices/pdf-batch', pdfUpload.array('invoices', 20), route(async (req) => {
+  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+  if (!files.length) throw new Error('Choose one or more PDF invoices to upload.');
+  const rows = [] as ReturnType<typeof deskRow>[];
+  const failures: Array<{ file: string; error: string }> = [];
+  for (const file of files) {
+    try {
+      const text = await extractPdfText(file.buffer);
+      if (text.length < 20) throw new Error('No readable invoice text was found.');
+      const row = addInvoice(text); setPaymentState(row.invoice.id, 'RECEIVED', `PDF received: ${file.originalname}`); setPaymentState(row.invoice.id, 'PARSED', 'PDF text extracted by the backend');
+      await propose(row.invoice.id); await verify(row.invoice.id); rows.push(deskRow(row.invoice.id));
+    } catch (err) { failures.push({ file: file.originalname, error: shortError(err) }); }
+  }
+  return { rows, failures };
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
