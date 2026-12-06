@@ -12,7 +12,11 @@ export function Alerts({ app, loadError }: { app: AppState | null; loadError: st
   const live = app?.mode === 'onchain';
   const problems: string[] = [];
   if (app?.chainError) problems.push(`Could not reach the account: ${app.chainError}`);
-  problems.push(...(app?.chain?.warnings ?? []));
+  problems.push(
+    ...(app?.chain?.warnings ?? []).filter(
+      (warning) => !warning.startsWith('Maker role:') && !warning.startsWith('Checker role:')
+    )
+  );
 
   return (
     <div className="alerts">

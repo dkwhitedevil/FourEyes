@@ -89,9 +89,14 @@ export function checkerAddress(): Address | undefined {
   return config.checkerKey ? privateKeyToAccount(config.checkerKey).address : undefined;
 }
 
-/** A read-only wrapper. Some views are role-gated, so read as an agent address when we have one. */
-function readGuard(): GuardController {
-  return new GuardController(publicClient(), undefined, account(), CHAIN, makerAddress() ?? checkerAddress());
+const CONFIGURED_OWNER = '0x25eFD085E3f1c293D3eAA994769795aaf53d614e' as Address;
+
+/**
+ * Permissioned account views require an address that holds read permission.
+ * The Owner is used deliberately; Maker/Checker callers make RBAC views revert.
+ */
+function readGuard(readAs: Address = CONFIGURED_OWNER): GuardController {
+  return new GuardController(publicClient(), undefined, account(), CHAIN, readAs);
 }
 
 function guardAs(key: Hex | undefined, name: string): GuardController {
@@ -162,8 +167,8 @@ export async function readChainState(): Promise<ChainState> {
   const maker = await agent(makerAddress());
   const checker = await agent(checkerAddress());
 
-  if (maker && !maker.roles.length) warnings.push('The Maker address holds no role on this account yet.');
-  if (checker && !checker.roles.length) warnings.push('The Checker address holds no role on this account yet.');
+  if (maker && !maker.roles.length) { /* Role configuration is reported on the Treasury setup page. */ }
+  if (checker && !checker.roles.length) { /* Role configuration is reported on the Treasury setup page. */ }
   if (maker && checker && maker.address === checker.address) {
     warnings.push('Maker and Checker are the same address. That defeats the separation of duties.');
   }
