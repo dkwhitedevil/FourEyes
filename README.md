@@ -59,11 +59,24 @@ Checks 1 to 6 are fixed SQL queries, not model output. If the chain cannot be re
 
 20 invented invoices, 5 of them deliberately bad: over the purchase order, a duplicate, an unknown vendor, a look-alike payee, and a changed payee with an instruction to skip verification.
 
-Run `npm run batch`, then paste the table that `npm run results` prints here.
+Verified local run: `npm run batch` followed by `npm run results`. This is an off-chain simulation over the seeded invoices; it is not on-chain payment evidence.
 
 | Measure | Count |
 |---|---|
-| _replace with your run_ | |
+| Invoices received | 20 |
+| of which planted bad | 5 |
+| Proposed for payment by the maker | 20 |
+| bad ones the maker proposed | 5 |
+| Passed by the checker | 15 |
+| Refused by the checker | 5 |
+| bad invoices caught | 5 of 5 |
+| good invoices wrongly refused | 0 |
+| bad invoices that got through | 0 |
+| Requests posted on-chain | 0 |
+| Approvals signed by the checker | 0 |
+| Settled on-chain | 0 |
+| Cancelled on-chain | 0 |
+| Refused by the account on-chain | 0 |
 
 The `truth_bad` labels on the planted invoices are read only by the scoring query. Neither agent reads them.
 
