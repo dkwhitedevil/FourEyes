@@ -28,12 +28,31 @@ import { Toasts } from './components/Toasts';
 import { TopBar } from './components/TopBar';
 import { evidenceMarkdown, resultsMarkdown, type FilterId } from './lib/desk';
 import type { AppState, Desk, DeskRow, DetailTab, RefusalResult, ToastItem } from './types';
+import Setup from './components/Setup';
+import './styles/setup.css';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const EMPTY_DESK: Desk = { rows: [], results: null, evidence: [] };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+type WorkspaceView = 'landing' | 'dashboard' | 'treasury' | 'vendors' | 'invoices' | 'agents' | 'approvals' | 'transactions' | 'security' | 'audit';
+const WORKSPACE_VIEWS: Array<{ id: WorkspaceView; label: string }> = [
+  { id: 'landing', label: 'Landing' }, { id: 'dashboard', label: 'Overview' }, { id: 'treasury', label: 'Treasury' },
+  { id: 'vendors', label: 'Vendors' }, { id: 'invoices', label: 'Invoices' }, { id: 'agents', label: 'Agent Desk' },
+  { id: 'approvals', label: 'Approvals' }, { id: 'transactions', label: 'Transactions' },
+  { id: 'security', label: 'Security' }, { id: 'audit', label: 'Audit History' },
+];
+function parseView(hash: string): WorkspaceView {
+  const value = hash.replace(/^#\/|^#/,'').replace(/^\//,'').split('/')[0];
+  return WORKSPACE_VIEWS.some((item) => item.id === value) ? value as WorkspaceView : 'landing';
+}
+interface DashboardSummary {
+  metrics: { totalInvoices: number; pendingApprovals: number; approvedInvoices: number; successfulPayments: number; rejectedInvoices: number; blockedRequests: number; blockedRequestedCents: number; treasuryBalanceWei: string | null };
+  agents: { maker: { available: boolean; proposals: number; lastActivity: string | null }; checker: { available: boolean; verified: number; rejected: number; lastActivity: string | null }; broadcaster: { available: boolean; pending: number; successful: number; failed: number } };
+  recent: Array<{ id: number; invoiceId: number; state: string; actor: string | null; detail: string | null; txHash: string | null; createdAt: string }>;
+}
 
 export default function App() {
   const [app, setApp] = useState<AppState | null>(null);
@@ -49,6 +68,10 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [view, setView] = useState<WorkspaceView>(() => parseView(window.location.hash));
+  const [dashboard, setDashboard] = useState<DashboardSummary | null>(null);
+  const [audit, setAudit] = useState<Array<{ id: number; invoiceId: number; state: string; actor: string | null; detail: string | null; txHash: string | null; createdAt: string }>>([]);
+  const [uploadBusy, setUploadBusy] = useState(false);
   const [, setTick] = useState(0);
 
   const root = useRef<HTMLDivElement>(null);
@@ -107,8 +130,15 @@ export default function App() {
     setApp(await api.get<AppState>('/api/state'));
   }
 
+  async function refreshDashboard(): Promise<void> {
+    setDashboard(await api.get<DashboardSummary>('/api/dashboard'));
+  }
+  async function refreshAudit(): Promise<void> {
+    setAudit((await api.get<{ audit: typeof audit }>('/api/payment-audit')).audit);
+  }
+
   async function refreshAll(): Promise<void> {
-    await Promise.all([refreshState(), refreshDesk()]);
+    await Promise.all([refreshState(), refreshDesk(), refreshDashboard(), refreshAudit()]);
     setLoaded(true);
     setLoadError(null);
   }
@@ -126,6 +156,20 @@ export default function App() {
     // Runs once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ------------------------------------------------------------ route synchronization and helpers
+
+  useEffect(() => {
+    const sync = () => setView(parseView(window.location.hash));
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+
+  function navigate(next: WorkspaceView) {
+    setView(next);
+    if (window.location.hash !== `#/${next}`) window.location.hash = `/${next}`;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
 
   // ------------------------------------------------------------ the page-load sequence (GSAP)
 
@@ -307,74 +351,131 @@ export default function App() {
     }
   }
 
+  async function uploadPdfs(files: FileList | null, batch: boolean) {
+    if (!files?.length || uploadBusy) return;
+    setUploadBusy(true);
+    try {
+      const form = new FormData();
+      if (batch) Array.from(files).forEach((file) => form.append('invoices', file));
+      else form.append('invoice', files[0]);
+      const res = await fetch(batch ? '/api/invoices/pdf-batch' : '/api/invoices/pdf', { method: 'POST', body: form });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data as { error?: string }).error ?? 'PDF upload failed');
+      await refreshAll();
+      toast(batch ? `Batch processed ${(data as { rows?: unknown[] }).rows?.length ?? files.length} invoices.` : 'PDF uploaded and extracted.');
+      navigate(batch ? 'agents' : 'agents');
+    } catch (err) {
+      toast(messageOf(err), true);
+    } finally {
+      setUploadBusy(false);
+    }
+  }
+
+  async function registerVendor(form: FormData) {
+    if (busyRef.current) return;
+    setBusy(true);
+    try {
+      await api.post('/api/vendors', {
+        name: form.get('name'), address: form.get('address'), vendorId: form.get('vendorId') || undefined,
+        paymentLimitWei: form.get('paymentLimitWei') || undefined,
+      });
+      await refreshState();
+      toast('Trusted vendor registered.');
+    } catch (err) {
+      toast(messageOf(err), true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const runLabel = progress ? `Working on ${progress.at} of ${progress.total}` : 'Run both agents on every invoice';
 
   return (
     <div className="page" ref={root}>
-      <a className="skip" href="#rows">
-        Skip to the invoices
-      </a>
-
       <TopBar app={app} busy={busy} onRefreshChain={refreshChain} onReset={reset} />
+      <WorkspaceNav view={view} onNavigate={navigate} />
       <Marquee />
       <Alerts app={app} loadError={loadError} />
 
-      <Hero
-        row={selectedRow}
-        live={live}
-        busy={busy || !loaded}
-        runLabel={runLabel}
-        onRunAll={runAll}
-        onAdd={() => setDialogOpen(true)}
-      />
+      <section className="workspace-view" hidden={view !== 'landing'}>
+        <Hero row={selectedRow} live={live} busy={busy || !loaded} runLabel="Launch Four Eyes" onRunAll={() => navigate('dashboard')} onAdd={() => navigate('treasury')} />
+        <Actors app={app} />
+      </section>
 
-      <Actors app={app} />
+      <section className="workspace-view" hidden={view !== 'dashboard'}>
+        <header className="workspace-heading"><div><p className="workspace-eyebrow">FINANCIAL OPERATIONS</p><h2>Overview Dashboard</h2><p>Connected treasury activity, agent decisions and financial controls.</p></div></header>
+        {dashboard ? <div className="stats-wrap"><div className="stats">
+          <dl className="stat"><dt>Treasury balance</dt><dd>{dashboard.metrics.treasuryBalanceWei ?? 'Unavailable'}</dd></dl>
+          <dl className="stat"><dt>Total invoices</dt><dd>{dashboard.metrics.totalInvoices}</dd></dl>
+          <dl className="stat good"><dt>Approved</dt><dd>{dashboard.metrics.approvedInvoices}</dd></dl>
+          <dl className="stat hot"><dt>Blocked</dt><dd>{dashboard.metrics.blockedRequests}</dd></dl>
+          <dl className="stat"><dt>Pending approvals</dt><dd>{dashboard.metrics.pendingApprovals}</dd></dl>
+          <dl className="stat good"><dt>Successful payments</dt><dd>{dashboard.metrics.successfulPayments}</dd></dl>
+          <dl className="stat hot"><dt>Prevented value</dt><dd>{(dashboard.metrics.blockedRequestedCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</dd></dl>
+        </div></div> : null}
+        <div className="panels">
+          <div className="panel panel-yellow"><h2>Maker Agent</h2><p className="lede">{dashboard?.agents.maker.available ? 'Available' : 'Unavailable'}</p><p>Proposals: <strong>{dashboard?.agents.maker.proposals ?? 0}</strong></p></div>
+          <div className="panel panel-pink"><h2>Checker Agent</h2><p className="lede">{dashboard?.agents.checker.available ? 'Available' : 'Unavailable'}</p><p>Verified: <strong>{dashboard?.agents.checker.verified ?? 0}</strong> · Rejected: <strong>{dashboard?.agents.checker.rejected ?? 0}</strong></p></div>
+          <div className="panel panel-green"><h2>Bloxchain Account</h2><p className="lede">{dashboard?.agents.broadcaster.available ? 'Connected' : 'Pending connection'}</p><p>Pending: <strong>{dashboard?.agents.broadcaster.pending ?? 0}</strong></p></div>
+        </div>
+        <div className="workspace-actions"><button className="btn btn-yellow" onClick={() => navigate('treasury')}>Manage Treasury</button></div>
+      </section>
 
-      <Stats results={desk.results} onCopy={() => copyText(resultsMarkdown(desk.results), 'Results table')} />
+      <section className="workspace-view" hidden={view !== 'treasury'}>
+        <header className="workspace-heading"><div><p className="workspace-eyebrow">TREASURY</p><h2>Treasury Management</h2><p>Manage your programmable financial infrastructure.</p></div></header>
+        <Setup embedded onClose={() => navigate('vendors')} />
+      </section>
 
-      <main className="work">
-        <Board
-          rows={desk.rows}
-          live={live}
-          loaded={loaded}
-          filter={filter}
-          query={query}
-          selectedId={selectedId}
-          onFilter={setFilter}
-          onQuery={setQuery}
-          onSelect={select}
-        />
-        <Detail
-          ref={detailRef}
-          row={selectedRow}
-          app={app}
-          live={live}
-          busy={busy}
-          error={detailError}
-          tab={detailTab}
-          onTab={setDetailTab}
-          onAct={act}
-        />
-      </main>
+      <section className="workspace-view" hidden={view !== 'vendors'}>
+        <header className="workspace-heading"><div><p className="workspace-eyebrow">TRUSTED REGISTRY</p><h2>Trusted Vendors</h2><p>Maintain verified financial identities and payment information.</p></div></header>
+        <div className="panels">
+          <form className="panel panel-green" onSubmit={(e) => { e.preventDefault(); void registerVendor(new FormData(e.currentTarget)); }}>
+            <h2>Add Vendor</h2><label className="label">Vendor name<input className="input" name="name" required /></label><label className="label">Vendor wallet<input className="input" name="address" required placeholder="0x…" /></label><label className="label">Vendor ID<input className="input" name="vendorId" placeholder="VEN-001" /></label><label className="label">Payment limit (wei)<input className="input" name="paymentLimitWei" required defaultValue="10000000000000000" /></label><button className="btn btn-yellow" type="submit">Register trusted vendor</button>
+          </form>
+          <div className="panel"><h2>Registered vendors</h2>{(app?.vendors ?? []).map((v) => <div className="vendor" key={v.id}><div><strong>{v.name}</strong><span className="mono">{v.address}</span></div><span className="badge green">Verified</span></div>)}</div>
+        </div>
+        <div className="workspace-actions"><button className="btn btn-yellow" onClick={() => navigate('invoices')}>Process Vendor Invoice</button></div>
+      </section>
 
-      <Panels
-        app={app}
-        desk={desk}
-        live={live}
-        busy={busy}
-        onRefusal={runRefusal}
-        onCopyEvidence={() => copyText(evidenceMarkdown(desk), 'Evidence table')}
-        onCopy={copyText}
-      />
+      <section className="workspace-view" hidden={view !== 'invoices'}>
+        <header className="workspace-heading"><div><p className="workspace-eyebrow">INVOICE MANAGEMENT</p><h2>Invoice Management</h2><p>Upload, process and independently verify financial requests.</p></div></header>
+        <div className="panels">
+          <div className="panel panel-yellow"><h2>Upload Invoice</h2><p>PDF extraction and receipt processing.</p><input className="input" type="file" accept="application/pdf,.pdf" disabled={uploadBusy} onChange={(e) => void uploadPdfs(e.currentTarget.files, false)} /></div>
+          <div className="panel panel-pink"><h2>Batch Upload</h2><p>Select up to 20 PDFs for isolated processing.</p><input className="input" type="file" accept="application/pdf,.pdf" multiple disabled={uploadBusy} onChange={(e) => void uploadPdfs(e.currentTarget.files, true)} /></div>
+        </div>
+        <Board rows={desk.rows} live={live} loaded={loaded} filter={filter} query={query} selectedId={selectedId} onFilter={setFilter} onQuery={setQuery} onSelect={(id) => { select(id); navigate('agents'); }} />
+      </section>
 
-      <AddInvoiceDialog
-        open={dialogOpen}
-        vendors={app?.vendors ?? []}
-        onClose={() => setDialogOpen(false)}
-        onSubmit={addInvoice}
-      />
+      <section className="workspace-view" hidden={view !== 'agents'}>
+        <header className="workspace-heading"><div><p className="workspace-eyebrow">AGENT DESK</p><h2>Independent Financial Intelligence</h2><p>Maker proposals and Checker verification.</p></div><button className="btn btn-yellow" disabled={busy || !loaded} onClick={runAll}>{runLabel}</button></header>
+        <main className="work"><Board rows={desk.rows} live={live} loaded={loaded} filter={filter} query={query} selectedId={selectedId} onFilter={setFilter} onQuery={setQuery} onSelect={select} /><Detail ref={detailRef} row={selectedRow} app={app} live={live} busy={busy} error={detailError} tab={detailTab} onTab={setDetailTab} onAct={act} /></main>
+      </section>
 
+      <section className="workspace-view" hidden={view !== 'approvals'}>
+        <header className="workspace-heading"><div><p className="workspace-eyebrow">PAYMENT AUTHORIZATION</p><h2>Payment Authorization</h2><p>Independently verified financial requests.</p></div></header>
+        <main className="work"><Board rows={desk.rows} live={live} loaded={loaded} filter="passed" query="" selectedId={selectedId} onFilter={setFilter} onQuery={setQuery} onSelect={select} /><Detail ref={detailRef} row={selectedRow} app={app} live={live} busy={busy} error={detailError} tab="next" onTab={setDetailTab} onAct={act} /></main>
+      </section>
+
+      <section className="workspace-view" hidden={view !== 'transactions'}><header className="workspace-heading"><div><p className="workspace-eyebrow">BLOCKCHAIN EXECUTION</p><h2>Transactions</h2><p>Actual submission and settlement outcomes.</p></div></header><Panels app={app} desk={desk} live={live} busy={busy} onRefusal={runRefusal} onCopyEvidence={() => copyText(evidenceMarkdown(desk), 'Evidence table')} onCopy={copyText} /></section>
+
+      <section className="workspace-view" hidden={view !== 'security'}><header className="workspace-heading"><div><p className="workspace-eyebrow">SECURITY CENTER</p><h2>Security</h2><p>Independent rejection evidence and blocked financial risk.</p></div></header><Panels app={app} desk={desk} live={live} busy={busy} onRefusal={runRefusal} onCopyEvidence={() => copyText(evidenceMarkdown(desk), 'Evidence table')} onCopy={copyText} /></section>
+
+      <section className="workspace-view" hidden={view !== 'audit'}><header className="workspace-heading"><div><p className="workspace-eyebrow">ACCOUNTABILITY</p><h2>Audit History</h2><p>Chronological financial processing evidence.</p></div><button className="btn" onClick={() => void refreshAudit()}>Refresh audit</button></header><div className="panel"><ol className="timeline">{audit.length ? audit.map((item) => <li key={item.id}><div className="when">{item.createdAt.slice(0,19).replace('T',' ')} · Invoice {item.invoiceId}</div><strong>{item.state}</strong>{item.detail ? <div className="soft">{item.detail}</div> : null}{item.txHash ? <a className="mono" href={`https://sepolia.etherscan.io/tx/${item.txHash}`} target="_blank" rel="noopener">{item.txHash}</a> : null}</li>) : <li className="empty">No audit events recorded yet.</li>}</ol></div></section>
+
+      <AddInvoiceDialog open={dialogOpen} vendors={app?.vendors ?? []} onClose={() => setDialogOpen(false)} onSubmit={addInvoice} />
       <Toasts items={toasts} onDismiss={dismissToast} />
     </div>
+  );
+}
+
+function WorkspaceNav({ view, onNavigate }: { view: WorkspaceView; onNavigate: (view: WorkspaceView) => void }) {
+  return (
+    <nav className="workspace-nav" aria-label="Workspace pages">
+      {WORKSPACE_VIEWS.map((item, index) => (
+        <button key={item.id} type="button" className={`workspace-nav-item${view === item.id ? ' is-active' : ''}`} aria-current={view === item.id ? 'page' : undefined} onClick={() => onNavigate(item.id)}>
+          <span className="workspace-nav-index">{String(index + 1).padStart(2, '0')}</span><span>{item.label}</span>
+        </button>
+      ))}
+    </nav>
   );
 }
