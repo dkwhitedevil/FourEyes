@@ -1,144 +1,117 @@
-# Four Eyes — 4-Minute Product Video Script
+# Four Eyes — Final 4-Minute Video Script
 
 **Target:** 4:00
 **Format:** 1920×1080 screen recording
 **Start URL:** `http://localhost:4004/#/landing`
 
-## Narration and Screen Sequence
+## 0:00–0:15 — Landing
 
-### 0:00–0:18 — Landing
-
-**On screen:** Four Eyes landing page.
+**On screen:** Landing page.
 
 **Narration:**
-> Payments controlled by artificial agents need more than a single smart command. Four Eyes applies independent oversight to every financial request. Two agents work separately: the Maker proposes, the Checker verifies.
+> Four Eyes protects company payments using two independent AI agents. The Maker proposes a payment. The Checker verifies it. No blind trust. No single agent controls the money.
 
-**Action:** Pause on the landing headline and animated agents.
+**Action:** Click **Launch Four Eyes**.
 
-### 0:18–0:34 — Launch overview
+## 0:15–0:35 — Overview
 
-**On screen:** Click **Launch Four Eyes**.
-
-**Narration:**
-> This is the connected financial operations workspace. It brings treasury status, vendors, invoices, approvals, transactions, security, and audit history into one governed workflow.
-
-**Action:** Arrive at the Overview Dashboard.
-
-### 0:34–0:50 — Overview dashboard
-
-**On screen:** Treasury, invoice, approval, rejection, and agent cards.
+**On screen:** Overview dashboard.
 
 **Narration:**
-> The dashboard shows the real current state of the desk: processed invoices, approvals, blocked payments, agent activity, and the Sepolia treasury connection.
+> This is the connected financial operations workspace. The dashboard shows treasury status, invoice volume, approvals, blocked payments, prevented value, and agent activity.
 
-**Action:** Point to the three agent cards and dashboard totals.
+**Action:** Point to the Maker, Checker, and Bloxchain account cards.
 
-### 0:50–1:12 — Treasury setup
+## 0:35–1:05 — Treasury
 
-**On screen:** Click **Manage Treasury**, then `#/treasury`.
-
-**Narration:**
-> The Treasury view connects the website to the configured Bloxchain governed account. We can inspect the live account address, network, owner, recovery, broadcaster, timelock, protocol, balance, and role preflight.
-
-**Action:** Show the wallet status and Bloxchain treasury details. Open the role architecture section.
-
-### 1:12–1:32 — Real authorization boundary
-
-**On screen:** Treasury role and preflight cards.
+**On screen:** Treasury setup.
 
 **Narration:**
-> The Maker and Checker are separate identities with separate responsibilities. No agent becomes the Owner or Broadcaster. The application keeps execution unavailable until each required role and permission is verified.
+> Treasury Management connects the app to the Bloxchain governed account on Ethereum Sepolia. Here we inspect the live account address, owner, broadcaster, recovery address, timelock, protocol, balance, and permissions.
 
-**Action:** Briefly show missing or pending role requirements. Do not imply that roles are active unless `/api/state` confirms them.
+**Action:** Show Treasury address, MetaMask connection state, and role setup section. Do not claim Maker or Checker roles are active unless the live read confirms it.
 
-### 1:32–1:48 — Vendors
+## 1:05–1:25 — Vendor Registry
 
-**On screen:** Navigate to Vendors.
-
-**Narration:**
-> Trusted vendor records are independent source-of-truth data. Each vendor contains a registered wallet, vendor identity, purchase orders, and a permitted payment limit.
-
-**Action:** Open or point to a vendor record and its wallet address.
-
-### 1:48–2:08 — Legitimate invoice upload
-
-**On screen:** Navigate to Invoices and upload `03-CC-0458.pdf`.
+**On screen:** Trusted Vendors.
 
 **Narration:**
-> Now an invoice enters the system. We upload the actual PDF, and the backend extracts the supplier, invoice number, purchase order, amount, recipient wallet, and network fields.
+> The trusted vendor registry is independent of the invoice document. It contains the registered vendor wallet and purchase-order records that the Checker uses as source of truth.
 
-**Action:** Select the PDF, start upload/extraction, and open the extracted invoice preview.
+**Action:** Show a registered vendor and the **Process Invoice** button.
 
-### 2:08–2:32 — Maker and Checker
+## 1:25–1:55 — Invoice Upload and Extraction
 
-**On screen:** Navigate to Agent Desk.
-
-**Narration:**
-> The Maker reads the extracted information and generates a structured payment proposal. It does not verify or authorize the payment.
-
-**Pause:** 3 seconds.
+**On screen:** Invoice Management.
 
 **Narration:**
-> The independent Checker retrieves the vendor and purchase-order records. It compares the recipient, amount, order, currency, duplicate status, and proposal integrity before producing a decision.
+> We upload the real PDF `03-CC-0458.pdf`. The backend stores and extracts the supplier, invoice number, purchase order, amount, recipient wallet, and document data.
 
-**Action:** Expand the Checker evidence or verification checklist.
+**Action:** Select the PDF, upload it, wait for extraction, and navigate to the Agent Desk.
 
-### 2:32–2:48 — Approval state
+## 1:55–2:25 — Maker and Checker
 
-**On screen:** Open Approvals for the processed invoice.
-
-**Narration:**
-> For a valid invoice, the desk records the approved verification result. Authorization is a separate stage. It requires the actual Bloxchain operation permissions, signatures, and timelock conditions.
-
-**Action:** Show the Maker proposal, Checker evidence, and authorization lifecycle. Do not show an execution as successful unless it is confirmed on-chain.
-
-### 2:48–3:10 — Fraudulent invoice
-
-**On screen:** Return to Invoices and upload `16-CC-0461.pdf`.
+**On screen:** Agent Desk.
 
 **Narration:**
-> We test a suspicious invoice whose payment wallet differs from the trusted vendor registry.
-
-**Action:** Upload and process the PDF.
-
-**Narration:**
-> The Maker can still generate a proposal, but that proposal is never sufficient for execution.
-
-### 3:10–3:28 — Security result
-
-**On screen:** Agent Desk or Security page.
-
-**Narration:**
-> The Checker compares the requested recipient against the independently registered address and detects the mismatch. The payment is rejected, no authorization is granted, and no funds are submitted.
-
-**Action:** Show the mismatch, rejection reason, blocked status, and incident details.
-
-### 3:28–3:42 — Batch and audit
-
-**On screen:** Batch upload, then Audit History.
-
-**Narration:**
-> The same workflow can process multiple invoices. Results are calculated from each invoice's extraction and independent verification outcome. Audit History preserves only events that actually occurred.
-
-**Action:** Show batch progress or batch result, then open a chronological audit event.
-
-### 3:42–4:00 — Transactions and close
-
-**On screen:** Transactions, followed by Dashboard.
-
-**Narration:**
-> Transactions show real submission and settlement outcomes. Until the on-chain role and authorization requirements are satisfied, the application accurately reports the pending or unavailable state.
+> The Maker reads the invoice and generates a structured payment proposal. It does not approve or authorize execution.
 
 **Pause:** 2 seconds.
 
 **Narration:**
+> The Checker independently retrieves trusted vendor and purchase-order records. It compares the recipient wallet, amount, purchase order, duplicate status, and proposal integrity.
+
+**Action:** Open the verification checklist or selected invoice details.
+
+## 2:25–2:45 — Payment Authorization
+
+**On screen:** Approvals.
+
+**Narration:**
+> When the verification passes, the application records an approved result and shows the separate authorization lifecycle. Real execution remains blocked until the correct Bloxchain roles, signatures, permission grants, and timelock conditions are verified.
+
+**Action:** Show the approved invoice, proposal, and next authorization step.
+
+## 2:45–3:10 — Fraudulent Invoice
+
+**On screen:** Invoice Management, then upload `16-CC-0461.pdf`.
+
+**Narration:**
+> Next we test an invoice with a manipulated recipient. The Maker can create a proposal, but the Checker compares the requested wallet against the independently registered vendor wallet.
+
+**Action:** Upload and process the PDF. Return to the Agent Desk.
+
+## 3:10–3:32 — Independent Rejection
+
+**On screen:** Agent Desk.
+
+**Narration:**
+> The wallets do not match. The Checker rejects the payment and identifies the recipient mismatch. Authorization is not granted, no funds are submitted, and the rejection remains recorded for audit.
+
+**Action:** Show the failed wallet check, rejection reason, and invoice status.
+
+## 3:32–3:48 — Batch and Audit
+
+**On screen:** Invoice Management batch upload, then Audit History.
+
+**Narration:**
+> Batch processing applies the same Maker–Checker workflow to multiple documents. Audit History displays only events that the backend actually recorded, including upload, extraction, proposal, verification, and rejection outcomes.
+
+**Action:** Show batch or selected sample processing, then open the latest audit event.
+
+## 3:48–4:00 — Final Overview
+
+**On screen:** Overview Dashboard.
+
+**Narration:**
 > Four Eyes. Two Agents. One Decision. Zero Blind Trust.
 
-**Action:** Return to the Overview Dashboard and hold for 3 seconds.
+**Action:** Hold the updated dashboard for 3 seconds.
 
-## Recording Notes
+## Recording Rules
 
-- Do not claim a transaction succeeded unless a real transaction hash and confirmed chain status are visible.
-- Do not accept wallet signatures for this recording unless the live authorization flow is intentional and user-approved.
-- Record the Landing → Overview → Treasury → Vendors → Invoice → Agent Desk → Approvals → Fraud Invoice → Security → Batch → Audit → Overview sequence.
-- Keep every page visible long enough for the viewer to read its central status cards.
+- Use only live values, real PDF extraction, and actual backend responses.
+- Do not claim a successful blockchain payment unless a transaction is confirmed on-chain.
+- Do not automate or claim user wallet signatures without explicit MetaMask approval.
+- If a role, balance, or permission is missing, show it as pending or unavailable.
+- Visible final sequence: Landing → Overview → Treasury → Vendors → Invoices → Agent Desk → Approvals → Fraud Invoice → Agent Desk → Audit → Overview.
