@@ -37,12 +37,16 @@ const EMPTY_DESK: Desk = { rows: [], results: null, evidence: [] };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-type WorkspaceView = 'landing' | 'dashboard' | 'treasury' | 'vendors' | 'invoices' | 'agents' | 'approvals' | 'transactions' | 'security' | 'audit';
+type WorkspaceView = 'landing' | 'dashboard' | 'treasury' | 'vendors' | 'invoices' | 'agents' | 'approvals' | 'audit';
 const WORKSPACE_VIEWS: Array<{ id: WorkspaceView; label: string }> = [
-  { id: 'landing', label: 'Landing' }, { id: 'dashboard', label: 'Overview' }, { id: 'treasury', label: 'Treasury' },
-  { id: 'vendors', label: 'Vendors' }, { id: 'invoices', label: 'Invoices' }, { id: 'agents', label: 'Agent Desk' },
-  { id: 'approvals', label: 'Approvals' }, { id: 'transactions', label: 'Transactions' },
-  { id: 'security', label: 'Security' }, { id: 'audit', label: 'Audit History' },
+  { id: 'landing', label: 'Landing' },
+  { id: 'dashboard', label: 'Overview' },
+  { id: 'treasury', label: 'Treasury' },
+  { id: 'vendors', label: 'Vendors' },
+  { id: 'invoices', label: 'Invoices' },
+  { id: 'agents', label: 'Agent Desk' },
+  { id: 'approvals', label: 'Approvals' },
+  { id: 'audit', label: 'Audit History' },
 ];
 function parseView(hash: string): WorkspaceView {
   const value = hash.replace(/^#\/|^#/,'').replace(/^\//,'').split('/')[0];
@@ -470,10 +474,6 @@ export default function App() {
         <header className="workspace-heading"><div><p className="workspace-eyebrow">PAYMENT AUTHORIZATION</p><h2>Payment Authorization</h2><p>Independently verified financial requests.</p></div></header>
         <main className="work"><Board rows={desk.rows} live={live} loaded={loaded} filter="passed" query="" selectedId={selectedId} onFilter={setFilter} onQuery={setQuery} onSelect={select} /><Detail ref={detailRef} row={selectedRow} app={app} live={live} busy={busy} error={detailError} tab="next" onTab={setDetailTab} onAct={act} /></main>
       </section>
-
-      <section className="workspace-view" hidden={view !== 'transactions'}><header className="workspace-heading"><div><p className="workspace-eyebrow">BLOCKCHAIN EXECUTION</p><h2>Transactions</h2><p>Actual submission and settlement outcomes.</p></div></header><Panels app={app} desk={desk} live={live} busy={busy} onRefusal={runRefusal} onCopyEvidence={() => copyText(evidenceMarkdown(desk), 'Evidence table')} onCopy={copyText} /></section>
-
-      <section className="workspace-view" hidden={view !== 'security'}><header className="workspace-heading"><div><p className="workspace-eyebrow">SECURITY CENTER</p><h2>Security</h2><p>Independent rejection evidence and blocked financial risk.</p></div></header><Panels app={app} desk={desk} live={live} busy={busy} onRefusal={runRefusal} onCopyEvidence={() => copyText(evidenceMarkdown(desk), 'Evidence table')} onCopy={copyText} /></section>
 
       <section className="workspace-view" hidden={view !== 'audit'}><header className="workspace-heading"><div><p className="workspace-eyebrow">ACCOUNTABILITY</p><h2>Audit History</h2><p>Chronological financial processing evidence.</p></div><button className="btn" onClick={() => void refreshAudit()}>Refresh audit</button></header><div className="panel"><ol className="timeline">{audit.length ? audit.map((item) => <li key={item.id}><div className="when">{item.createdAt.slice(0,19).replace('T',' ')} · Invoice {item.invoiceId}</div><strong>{item.state}</strong>{item.detail ? <div className="soft">{item.detail}</div> : null}{item.txHash ? <a className="mono" href={`https://sepolia.etherscan.io/tx/${item.txHash}`} target="_blank" rel="noopener">{item.txHash}</a> : null}</li>) : <li className="empty">No audit events recorded yet.</li>}</ol></div></section>
 

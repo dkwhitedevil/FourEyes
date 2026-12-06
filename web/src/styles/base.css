@@ -663,7 +663,7 @@ a:hover { background: var(--maker); }
 /* 10-phase workspace shell */
 .workspace-nav {
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   margin: 0 calc(-1 * clamp(14px, 2.6vw, 36px));
   border-block: var(--line) solid var(--ink);
   background: var(--card);
